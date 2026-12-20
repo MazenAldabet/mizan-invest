@@ -23,3 +23,7 @@ The data model currently implements a subset of the logical schema suitable for 
 - Five Python calculation unit tests passed; DCF fixture matches the documentation.
 - Compose configuration validates. Docker image build was attempted and blocked by Docker Desktop's virtual disk (87 GiB filesystem, 100% utilized). Debian package verification failed because the build environment had no free space. Existing Docker containers and data were preserved. Full PostgreSQL/Redis/Python container startup and Intel architecture execution remain to be verified on the dedicated Mac or after Docker storage capacity is available.
 - A loopback-only PHP development preview with a separate SQLite database was started at http://127.0.0.1:8019; HTTP home and health returned 200, and the guest screener redirected to login. This is a preview environment; the target container database remains PostgreSQL.
+
+## Home deployment hardening update
+
+The Docker build-stage cache directories are created before Composer and Wayfinder, following a reproduced clean build-context failure. Explicit proxy trust, approved hosts, basic security headers and closed-registration settings have been added and tested. A signed HTTPS verification link fails from an untrusted peer and succeeds through an allowlisted proxy in the regression fixture. Actual proxy IP and owner registration settings are configured on the home Mac, and the remaining infrastructure hardening/backup gates are pending.

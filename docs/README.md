@@ -24,4 +24,4 @@ This package defines a production-oriented MVP and a path to a commercial SaaS. 
 4. Launch with a free/private beta and organization-ready tenancy. Introduce billing and public subscription plans following validation.
 5. Approve the initial financial formulas and scholar-reviewed Sharia eligibility policy before publishing an eligible universe.
 
-The project owner authorized development. See the [local deployment guide](08-local-deployment.md) and [initial development status](09-development-status.md).
+The project owner authorized development. See the [local deployment guide](08-local-deployment.md) and [initial development status](09-development-status.md). The [secure home deployment plan](10-secure-home-deployment.md) covers GitHub, Tailscale and home-server hardening.

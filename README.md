@@ -12,3 +12,5 @@ A Halal-first US equity research application built with Laravel 13, React, TypeS
 The screener intentionally starts empty. Importing a company does not establish eligibility. A reviewed policy and a current, evidenced approval are required before investment discovery. The first implementation does not seed fabricated data or publish valuation recommendations.
 
 See [planning documents](docs/README.md) for the full project specification and [local deployment guide](docs/08-local-deployment.md) for setup and transferring the project to the Intel Mac.
+
+For secure remote access on the home Intel Mac, follow the [home deployment and security plan](docs/10-secure-home-deployment.md).

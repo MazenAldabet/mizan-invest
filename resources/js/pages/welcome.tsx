@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { dashboard, login, register } from '@/routes';
 
 export default function Welcome() {
-    const { auth } = usePage().props;
+    const { auth, canRegister } = usePage().props;
     return (
         <main className="min-h-screen bg-[#f5f5ef] text-[#22332c]">
             <Head title="Halal equity research" />
@@ -45,7 +45,15 @@ export default function Welcome() {
                         size="lg"
                         className="mt-8 bg-[#174c3b] text-white hover:bg-[#253e33]"
                     >
-                        <Link href={auth.user ? dashboard() : register()}>
+                        <Link
+                            href={
+                                auth.user
+                                    ? dashboard()
+                                    : canRegister
+                                      ? register()
+                                      : login()
+                            }
+                        >
                             Enter your research workspace <ArrowRight />
                         </Link>
                     </Button>

@@ -17,6 +17,8 @@ COPY --from=node:24-bookworm-slim /usr/local/bin/node /usr/local/bin/node
 COPY --from=node:24-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 COPY . .
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views \
+    storage/logs storage/app/private storage/app/public bootstrap/cache
 ENV COMPOSER_ALLOW_SUPERUSER=1 LARAVEL_INSTALLER_DEFER_HOOKS=1
 RUN composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader \
     && npm ci --no-audit --no-fund \
