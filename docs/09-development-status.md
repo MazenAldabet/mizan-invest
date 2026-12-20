@@ -1,0 +1,25 @@
+# 09 — Initial development milestone
+
+Approved direction: local-first modular Laravel + Python application, Tiingo as initial provider, SEC as filing source, mandatory Sharia eligibility. No cloud provisioning or paid subscription was performed.
+
+## Initial implementation scope
+
+- [x] Laravel 13 application from official React/Inertia starter kit, with dependency lock files.
+- [x] Registration, authentication and account settings plus personal workspace membership creation.
+- [x] Research dashboard and on-server eligibility filtering with search and pagination.
+- [x] SEC reference import and quota-aware Tiingo daily price import, tested on synthetic API responses.
+- [x] Python deterministic initial FCFF and provisional Sharia calculations with boundary fixtures.
+- [x] Docker Compose infrastructure and portable deployment instructions.
+- [ ] Obtain approved Sharia standard and review record (no default approval).
+- [ ] Validate live Tiingo and SEC integration with configured credentials and usage rights.
+- [ ] Implement financial fact mapping and statements, full valuation/scoring orchestration, compliance review screens, and remaining product modules in roadmap order.
+
+The data model currently implements a subset of the logical schema suitable for the first slice. Full historical security identifiers, filing revisions, provenance manifests, data entitlements, licensing enforcement, risk, portfolio, alerts, watchlists, reports and backtests remain in the roadmap.
+
+## Verification on development Mac
+
+- Laravel 13.48.0 installed; 46 PHP tests passed (including the eligibility gate, quota and append-only correction tests).
+- TypeScript type checking, Vite production asset build, Pint and PHPStan passed.
+- Five Python calculation unit tests passed; DCF fixture matches the documentation.
+- Compose configuration validates. Docker image build was attempted and blocked by Docker Desktop's virtual disk (87 GiB filesystem, 100% utilized). Debian package verification failed because the build environment had no free space. Existing Docker containers and data were preserved. Full PostgreSQL/Redis/Python container startup and Intel architecture execution remain to be verified on the dedicated Mac or after Docker storage capacity is available.
+- A loopback-only PHP development preview with a separate SQLite database was started at http://127.0.0.1:8019; HTTP home and health returned 200, and the guest screener redirected to login. This is a preview environment; the target container database remains PostgreSQL.
