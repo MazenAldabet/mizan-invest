@@ -57,6 +57,26 @@ services:
       timeout: 5s
       retries: 5
 
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    profiles: ["mailpit"]
+    restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_UI_AUTH_FILE: /run/secrets/mailpit_ui_auth
+      MP_ALLOWED_HOSTS: ${MAILPIT_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      MP_MAX_MESSAGES: "100"
+      MP_MAX_AGE: "7d"
+      MP_BLOCK_REMOTE_CSS_AND_FONTS: "true"
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    volumes:
+      - mailpit-data:/data
+    secrets:
+      - mailpit_ui_auth
+    security_opt:
+      - no-new-privileges:true
+
   analytics:
     build: ./analytics
     restart: unless-stopped
@@ -72,3 +92,8 @@ volumes:
   postgres-data:
   redis-data:
   app-storage:
+  mailpit-data:
+
+secrets:
+  mailpit_ui_auth:
+    file: ./.mailpit-auth

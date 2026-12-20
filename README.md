@@ -14,3 +14,5 @@ The screener intentionally starts empty. Importing a company does not establish 
 See [planning documents](docs/README.md) for the full project specification and [local deployment guide](docs/08-local-deployment.md) for setup and transferring the project to the Intel Mac.
 
 For secure remote access on the home Intel Mac, follow the [home deployment and security plan](docs/10-secure-home-deployment.md).
+
+For the optional authenticated private email inbox, see [Mailpit setup](docs/11-mailpit.md).

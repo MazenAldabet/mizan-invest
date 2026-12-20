@@ -46,3 +46,5 @@ yarn-error.log
 /analytics/__pycache__/
 /analytics/tests/__pycache__/
 /analytics/.venv/
+
+.mailpit-auth

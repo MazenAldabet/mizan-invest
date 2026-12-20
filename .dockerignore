@@ -14,3 +14,5 @@ bootstrap/cache/*.php
 database/*.sqlite*
 analytics/__pycache__
 analytics/tests/__pycache__
+
+.mailpit-auth
