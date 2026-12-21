@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     ChartNoAxesCombined,
@@ -9,6 +9,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { dashboard, screener, stock } from '@/routes';
+import { run as runResearch } from '@/routes/data';
 
 type Summary = {
     candidates: number;
@@ -24,6 +25,7 @@ type Summary = {
     } | null;
     sync: { dataset: string; status: string; total: number | string }[];
     policy: string | null;
+    externalPolicy: boolean;
 };
 
 type Opportunity = {
@@ -48,10 +50,15 @@ const currency = (value: string) =>
 export default function Dashboard({
     summary,
     opportunities,
+    message,
 }: {
     summary: Summary;
     opportunities: Opportunity[];
+    message: string | null;
 }) {
+    const { canOperate } = usePage().props;
+    const refresh = useForm({});
+
     const metrics = [
         {
             label: 'Sourced Halal candidates',
@@ -88,21 +95,41 @@ export default function Dashboard({
                             Research overview
                         </h1>
                     </div>
-                    <Button asChild>
-                        <Link href={screener()}>
-                            Open screener <ArrowRight />
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        {canOperate && (
+                            <Button
+                                disabled={refresh.processing}
+                                onClick={() => refresh.post(runResearch().url)}
+                            >
+                                Refresh research
+                            </Button>
+                        )}
+                        <Button variant="outline" asChild>
+                            <Link href={screener()}>
+                                Open screener <ArrowRight />
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
+                {message && (
+                    <p
+                        role="status"
+                        className="rounded-lg border bg-muted/40 p-3 text-sm"
+                    >
+                        {message}
+                    </p>
+                )}
                 <Card>
                     <CardHeader>
                         <CardTitle>
                             Potentially undervalued Halal stocks
                         </CardTitle>
                         <p className="text-sm text-muted-foreground">
-                            Reviewed Sharia-eligible securities with current
-                            prices and estimates showing at least a 15% margin
-                            of safety.
+                            {summary.externalPolicy
+                                ? 'Current SPUS-screened stocks'
+                                : 'Reviewed Sharia-eligible stocks'}{' '}
+                            with current prices and estimates showing at least a
+                            15% margin of safety.
                         </p>
                     </CardHeader>
                     <CardContent>
@@ -112,9 +139,9 @@ export default function Dashboard({
                                     No qualified opportunities available yet
                                 </p>
                                 <p className="mt-2 text-sm text-muted-foreground">
-                                    Results appear after the eligibility review
-                                    and a supported valuation calculation
-                                    complete.
+                                    {summary.externalPolicy
+                                        ? 'Results appear after a fresh SPUS holdings refresh and sufficient financial data for valuation.'
+                                        : 'Results appear after the eligibility review and a supported valuation calculation complete.'}
                                 </p>
                             </div>
                         ) : (
@@ -248,9 +275,11 @@ export default function Dashboard({
                     </CardHeader>
                     <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
                         <p>
-                            {summary.policy
-                                ? `Selected policy: ${summary.policy}. Only current, reviewed passes under an approved policy enter discovery.`
-                                : 'An approved screening policy has not been selected. Investment discovery remains empty until a qualified review is recorded.'}
+                            {summary.externalPolicy
+                                ? 'Selected external policy: current SPUS holdings. Each displayed stock is supported by the dated fund disclosure; Mizan has not independently certified it.'
+                                : summary.policy
+                                  ? `Selected policy: ${summary.policy}. Only current, reviewed passes under an approved policy enter discovery.`
+                                  : 'An approved screening policy has not been selected. Investment discovery remains empty until a policy is selected and evidence is available.'}
                         </p>
                         <p>
                             SEC filings support the financial evidence. Tiingo

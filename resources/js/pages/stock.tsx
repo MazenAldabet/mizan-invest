@@ -153,12 +153,19 @@ export default function StockPage({
     annual,
     quarterly,
     valuation,
+    eligibilityEvidence,
 }: {
     stock: Security;
     price: Price | null;
     annual: Statement | null;
     quarterly: Statement | null;
     valuation: Valuation | null;
+    eligibilityEvidence: {
+        source: string;
+        source_url: string;
+        certificate_url: string;
+        as_of: string;
+    } | null;
 }) {
     return (
         <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-8">
@@ -172,14 +179,19 @@ export default function StockPage({
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                        <ShieldCheck className="mr-1 inline size-4" /> Reviewed
-                        under {stock.policy}
+                        <ShieldCheck className="mr-1 inline size-4" />
+                        {eligibilityEvidence
+                            ? 'External screening: SPUS'
+                            : `Reviewed under ${stock.policy}`}
                     </p>
                     <h1 className="mt-2 text-3xl font-semibold tracking-tight">
                         {stock.ticker} · {stock.name}
                     </h1>
                     <p className="mt-2 text-sm text-muted-foreground">
-                        {stock.exchange} · Review expiry{' '}
+                        {stock.exchange} ·{' '}
+                        {eligibilityEvidence
+                            ? 'Evidence expiry'
+                            : 'Review expiry'}{' '}
                         {new Date(stock.expires_at).toLocaleDateString()}
                     </p>
                 </div>
@@ -194,6 +206,39 @@ export default function StockPage({
                     </div>
                 )}
             </div>
+            {eligibilityEvidence && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Sharia screening evidence</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm text-muted-foreground">
+                        <p>
+                            Source: {eligibilityEvidence.source} · Holding date{' '}
+                            {eligibilityEvidence.as_of}. Eligibility is based on
+                            the external fund disclosure.
+                        </p>
+                        <p>
+                            <a
+                                href={eligibilityEvidence.source_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-emerald-700 underline dark:text-emerald-400"
+                            >
+                                Issuer holdings and screening
+                            </a>{' '}
+                            ·{' '}
+                            <a
+                                href={eligibilityEvidence.certificate_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-emerald-700 underline dark:text-emerald-400"
+                            >
+                                Fund accreditation
+                            </a>
+                        </p>
+                    </CardContent>
+                </Card>
+            )}
             {valuation && (
                 <Card>
                     <CardHeader>
@@ -251,9 +296,9 @@ export default function StockPage({
                         ) : (
                             <p className="text-sm text-muted-foreground">
                                 Based on {valuation.result.peer_count} other
-                                reviewed eligible companies in the same SEC
-                                industry, using positive reported annual EPS and
-                                matching daily close dates. Peer median P/E:{' '}
+                                eligible companies in the same SEC industry,
+                                using positive reported annual EPS and matching
+                                daily close dates. Peer median P/E:{' '}
                                 {formatValue(
                                     valuation.result.peer_median_pe ?? null,
                                 )}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Analytics\OpportunityRanker;
 use App\Domain\Compliance\EligibleSecurities;
+use App\Domain\Compliance\SpusExternalEligibility;
 use App\Domain\MarketData\CurrentCandidateUniverse;
 use App\Domain\MarketData\FinancialStatementReader;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class ResearchController extends Controller
 
         return Inertia::render('dashboard', [
             'opportunities' => $ranker->top(),
+            'message' => session('status'),
             'summary' => [
                 'candidates' => DB::table('securities')->where('active', true)->count(),
                 'eligible' => $eligibility->query()->count(),
@@ -35,6 +37,7 @@ class ResearchController extends Controller
                 ] : null,
                 'sync' => $sync,
                 'policy' => config('research.sharia_policy'),
+                'externalPolicy' => config('research.sharia_policy') === SpusExternalEligibility::VERSION,
             ],
         ]);
     }
@@ -60,6 +63,7 @@ class ResearchController extends Controller
             'stocks' => $stocks,
             'search' => $search,
             'policy' => config('research.sharia_policy'),
+            'externalPolicy' => config('research.sharia_policy') === SpusExternalEligibility::VERSION,
         ]);
     }
 
@@ -86,8 +90,19 @@ class ResearchController extends Controller
             ->orderByRaw("CASE WHEN method = 'fcff-v1' THEN 0 ELSE 1 END")
             ->orderByDesc('as_of')->orderByDesc('id')->first();
 
+        if ($valuation?->method === 'relative-pe-annual-v1'
+            && ! OpportunityRanker::currentPeerEvidence($valuation->inputs, $eligibility->query()->pluck('security.id')->all())) {
+            $valuation = null;
+        }
+
         return Inertia::render('stock', [
             'stock' => $stock,
+            'eligibilityEvidence' => $stock->policy === SpusExternalEligibility::VERSION ? [
+                'source' => 'SPUS disclosed holdings',
+                'source_url' => SpusExternalEligibility::ISSUER_URL,
+                'certificate_url' => SpusExternalEligibility::CERTIFICATE_URL,
+                'as_of' => DB::table('candidate_snapshots')->where('source', 'SPUS')->orderByDesc('as_of')->orderByDesc('id')->value('as_of'),
+            ] : null,
             'price' => $price ? [...(array) $price, 'close' => (string) $price->close] : null,
             'annual' => $statements->latest($stock->issuer_id),
             'quarterly' => $statements->latest($stock->issuer_id, true),

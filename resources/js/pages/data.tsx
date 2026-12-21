@@ -162,9 +162,8 @@ export default function DataOperations({
                         Candidate data coverage ({candidates.total})
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">
-                        These source records await independent Sharia
-                        eligibility review. They appear in this owner-only
-                        operations screen.
+                        Holdings snapshot, stock identity matching and data coverage
+                        for your selected screening policy.
                     </p>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">

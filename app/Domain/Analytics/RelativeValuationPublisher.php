@@ -80,7 +80,7 @@ class RelativeValuationPublisher
                 continue;
             }
             $inputs = ['target_eps' => $target['eps'], 'peers' => array_map(fn ($peer) => ['price' => $peer['price'], 'eps' => $peer['eps']], $peers)];
-            $manifest = ['target' => $target, 'peers' => $peers, 'method' => 'relative-pe-annual-v1'];
+            $manifest = ['target' => $target, 'peers' => $peers, 'method' => 'relative-pe-annual-v1', 'policy' => config('research.sharia_policy')];
             $hash = hash('sha256', json_encode($manifest, JSON_THROW_ON_ERROR));
             $key = ['security_id' => $target['security_id'], 'method' => 'relative-pe-annual-v1', 'input_hash' => $hash];
             if (DB::table('valuation_runs')->where($key)->exists()) {

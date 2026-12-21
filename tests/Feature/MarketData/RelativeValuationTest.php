@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\MarketData;
 
+use App\Domain\Analytics\OpportunityRanker;
 use App\Domain\Analytics\RelativeValuationPublisher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -63,5 +64,8 @@ class RelativeValuationTest extends TestCase
         $this->assertSame(0, $publisher->refresh());
         Http::assertSentCount(6);
         $this->assertDatabaseCount('valuation_runs', 6);
+        $this->assertCount(6, app(OpportunityRanker::class)->top());
+        DB::table('securities')->where('ticker', 'TEST6')->update(['active' => false]);
+        $this->assertSame([], app(OpportunityRanker::class)->top());
     }
 }

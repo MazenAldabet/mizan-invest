@@ -31,3 +31,7 @@ The Docker build-stage cache directories are created before Composer and Wayfind
 ## Halal-first data milestone
 
 The live SPUS CSV format was verified (217 source rows on the 2026-12-17 snapshot, 214 syntactically valid candidate symbols after removing three non-equity entries). Implemented source reconciliation and snapshot history, durable request quotas, queued SEC/Tiingo collection, SEC financial fact and filing lineage, owner-only web operations, explicit reviewed Sharia assessment workflow, automated annual P/E peer model, recorded FCFF scenarios, and a ranked opportunity dashboard. Actual API imports and qualification remain pending on the home Mac. The full TTM, independently verified activity classification, historical point-in-time data, automated FCFF forecasts and normalized ranking score remain open.
+
+## Simplified research workflow
+
+Added a one-click dashboard refresh, hourly relative valuation refresh with scheduling enabled, and an optional external SPUS holdings policy with dated evidence and automatic expiry. The independent qualified review workflow remains the default. Relative valuations record their selected policy and require current peer eligibility.

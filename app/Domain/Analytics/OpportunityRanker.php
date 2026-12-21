@@ -22,7 +22,7 @@ class OpportunityRanker
         $valuations = DB::table('valuation_runs')->where('estimated_at', '<=', $now)
             ->whereBetween('as_of', [$now->subDays(30)->toDateString(), $now->toDateString()])
             ->whereIn('method', ['fcff-v1', 'relative-pe-annual-v1'])
-            ->select('security_id', 'as_of', 'method', 'result')
+            ->select('security_id', 'as_of', 'method', 'result', 'inputs')
             ->selectRaw("ROW_NUMBER() OVER (PARTITION BY security_id ORDER BY CASE WHEN method = 'fcff-v1' THEN 0 ELSE 1 END, as_of DESC, id DESC) as row_rank");
 
         $rows = $this->eligibility->query()
@@ -34,11 +34,15 @@ class OpportunityRanker
             })
             ->get([
                 'security.id', 'security.ticker', 'issuer.legal_name as name', 'current_price.close',
-                'current_price.session_date', 'estimate.as_of', 'estimate.method', 'estimate.result',
+                'current_price.session_date', 'estimate.as_of', 'estimate.method', 'estimate.result', 'estimate.inputs',
             ]);
 
+        $eligibleIds = $this->eligibility->query()->pluck('security.id')->all();
         $opportunities = [];
         foreach ($rows as $row) {
+            if ($row->method === 'relative-pe-annual-v1' && ! self::currentPeerEvidence($row->inputs, $eligibleIds)) {
+                continue;
+            }
             $valuation = json_decode($row->result, true);
             $fairValue = $valuation['fair_value'] ?? null;
             $price = (string) $row->close;
@@ -69,5 +73,18 @@ class OpportunityRanker
         usort($opportunities, fn ($a, $b) => bccomp($b['margin'], $a['margin'], 10) ?: strcmp($a['ticker'], $b['ticker']));
 
         return array_slice($opportunities, 0, 20);
+    }
+
+    /** @param array<int, mixed> $eligibleIds */
+    public static function currentPeerEvidence(string $inputs, array $eligibleIds): bool
+    {
+        $manifest = json_decode($inputs, true);
+        if (($manifest['policy'] ?? null) !== config('research.sharia_policy') || count($manifest['peers'] ?? []) < 5) {
+            return false;
+        }
+
+        $peerIds = array_column($manifest['peers'], 'security_id');
+
+        return count($peerIds) === count($manifest['peers']) && array_diff($peerIds, $eligibleIds) === [];
     }
 }

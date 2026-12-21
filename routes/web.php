@@ -14,6 +14,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('can:manage-market-data')->prefix('data')->name('data.')->group(function () {
         Route::get('/', [MarketDataController::class, 'index'])->name('index');
         Route::post('snapshot', [MarketDataController::class, 'snapshot'])->name('snapshot');
+        Route::post('run', [MarketDataController::class, 'run'])->name('run');
         Route::post('refresh', [MarketDataController::class, 'refresh'])->name('refresh');
     });
 });

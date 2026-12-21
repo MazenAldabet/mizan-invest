@@ -21,11 +21,14 @@ class MarketDataOperationsTest extends TestCase
 
         $this->actingAs(User::factory()->create())->get(route('data.index'))->assertForbidden();
         $this->post(route('data.snapshot'))->assertForbidden();
+        $this->post(route('data.run'))->assertForbidden();
         $this->post(route('data.refresh'), ['limit' => 10])->assertForbidden();
 
         $this->actingAs($operator)->get(route('data.index'))->assertInertia(fn (Assert $page) => $page->component('data'));
         $this->post(route('data.snapshot'))->assertRedirect(route('data.index'));
         Queue::assertPushed(RefreshSpusSnapshot::class, 1);
+        $this->post(route('data.run'))->assertRedirect(route('dashboard'));
+        Queue::assertPushed(RefreshSpusSnapshot::class, fn ($job) => $job->refreshLimit === 10);
         $this->post(route('data.refresh'), ['limit' => 401])->assertSessionHasErrors('limit');
     }
 }

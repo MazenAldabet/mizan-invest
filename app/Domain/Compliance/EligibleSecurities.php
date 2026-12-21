@@ -9,6 +9,10 @@ class EligibleSecurities
 {
     public function query(): Builder
     {
+        if (config('research.sharia_policy') === SpusExternalEligibility::VERSION) {
+            return app(SpusExternalEligibility::class)->query();
+        }
+
         $now = now();
 
         return DB::table('securities as security')

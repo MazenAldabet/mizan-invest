@@ -13,6 +13,5 @@ if (config('research.auto_refresh')) {
         ->weekdays()->dailyAt('21:30')->timezone('America/New_York')->withoutOverlapping();
     Schedule::command('market:queue-candidates')
         ->weekdays()->dailyAt('22:00')->timezone('America/New_York')->withoutOverlapping();
-    Schedule::command('valuation:refresh-relative')
-        ->weekdays()->dailyAt('07:30')->timezone('America/New_York')->withoutOverlapping();
+    Schedule::command('valuation:refresh-relative')->hourly()->withoutOverlapping();
 }

@@ -28,10 +28,12 @@ export default function Screener({
     stocks,
     search,
     policy,
+    externalPolicy,
 }: {
     stocks: Page;
     search: string;
     policy: string | null;
+    externalPolicy: boolean;
 }) {
     const [query, setQuery] = useState(search);
     return (
@@ -46,9 +48,11 @@ export default function Screener({
                         Halal stock screener
                     </h1>
                     <p className="mt-3 text-sm text-muted-foreground">
-                        {policy
-                            ? `Selected policy: ${policy}`
-                            : 'Awaiting selection and approval of the Sharia screening policy.'}
+                        {externalPolicy
+                            ? 'External screening source: current SPUS holdings.'
+                            : policy
+                              ? `Selected policy: ${policy}`
+                              : 'Awaiting selection and approval of the Sharia screening policy.'}
                     </p>
                 </div>
                 <form
@@ -81,10 +85,9 @@ export default function Screener({
                                     No eligible stocks found
                                 </h2>
                                 <p className="max-w-md text-sm leading-6 text-muted-foreground">
-                                    Only stocks with a current, approved Sharia
-                                    assessment are displayed. Imported
-                                    candidates await financial evidence and
-                                    qualified review.
+                                    {externalPolicy
+                                        ? 'A fresh SPUS holdings disclosure and matched stock identity are required.'
+                                        : 'Stocks require a current, approved Sharia assessment with qualified review.'}
                                 </p>
                             </div>
                         ) : (
@@ -132,7 +135,9 @@ export default function Screener({
                                                     {stock.exchange}
                                                 </td>
                                                 <td className="px-5 py-4 font-medium text-emerald-700 dark:text-emerald-400">
-                                                    Eligible
+                                                    {externalPolicy
+                                                        ? 'SPUS screened'
+                                                        : 'Eligible'}
                                                 </td>
                                                 <td className="px-5 py-4 tabular-nums">
                                                     {new Date(

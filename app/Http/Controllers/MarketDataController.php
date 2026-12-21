@@ -44,6 +44,14 @@ class MarketDataController extends Controller
         ]);
     }
 
+    public function run(): RedirectResponse
+    {
+        $limit = max(1, min(400, (int) config('research.refresh_cohort_limit')));
+        RefreshSpusSnapshot::dispatch($limit);
+
+        return redirect()->route('dashboard')->with('status', 'Research refresh submitted. Stock data will be collected in the background.');
+    }
+
     public function snapshot(): RedirectResponse
     {
         RefreshSpusSnapshot::dispatch();
