@@ -21,9 +21,9 @@ services:
 
   worker:
     <<: *application
-    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--timeout=90"]
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--timeout=150"]
     user: www-data
-    stop_grace_period: 100s
+    stop_grace_period: 160s
 
   scheduler:
     <<: *application

@@ -27,3 +27,7 @@ This package defines a production-oriented MVP and a path to a commercial SaaS. 
 The project owner authorized development. See the [local deployment guide](08-local-deployment.md) and [initial development status](09-development-status.md). The [secure home deployment plan](10-secure-home-deployment.md) covers GitHub, Tailscale and home-server hardening.
 
 [Mailpit private email inbox setup](11-mailpit.md) is available for local account verification.
+
+[Next development session checklist](12-next-development-checklist.md) prioritizes a sourced Halal US candidate universe and quota-aware market data.
+
+[Halal data operations and opportunity dashboard](13-data-operations.md) describes the current web workflow, deployment, reviewed eligibility and valuation basis.

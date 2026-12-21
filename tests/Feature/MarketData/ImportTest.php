@@ -65,4 +65,22 @@ class ImportTest extends TestCase
 
         Http::assertSentCount(1);
     }
+
+    public function test_tiingo_budget_reserves_unique_symbols_and_allows_repeated_existing_symbols(): void
+    {
+        config(['research.tiingo.token' => 'test-token', 'research.tiingo.monthly_symbol_limit' => 1]);
+        Http::fake(['api.tiingo.com/*' => Http::response([])]);
+        $client = app(TiingoClient::class);
+        $client->dailyPrices('TEST', '2025-01-01', '2025-01-03');
+        $client->dailyPrices('TEST', '2025-01-02', '2025-01-03');
+
+        try {
+            $client->dailyPrices('OTHER', '2025-01-01', '2025-01-03');
+            $this->fail('Expected the monthly distinct-symbol quota to apply.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('unique-symbol budget exhausted', $exception->getMessage());
+        }
+        Http::assertSentCount(2);
+        $this->assertDatabaseCount('provider_requests', 2);
+    }
 }

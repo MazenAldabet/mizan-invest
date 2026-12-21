@@ -27,3 +27,7 @@ The data model currently implements a subset of the logical schema suitable for 
 ## Home deployment hardening update
 
 The Docker build-stage cache directories are created before Composer and Wayfinder, following a reproduced clean build-context failure. Explicit proxy trust, approved hosts, basic security headers and closed-registration settings have been added and tested. A signed HTTPS verification link fails from an untrusted peer and succeeds through an allowlisted proxy in the regression fixture. Actual proxy IP and owner registration settings are configured on the home Mac, and the remaining infrastructure hardening/backup gates are pending.
+
+## Halal-first data milestone
+
+The live SPUS CSV format was verified (217 source rows on the 2026-12-17 snapshot, 214 syntactically valid candidate symbols after removing three non-equity entries). Implemented source reconciliation and snapshot history, durable request quotas, queued SEC/Tiingo collection, SEC financial fact and filing lineage, owner-only web operations, explicit reviewed Sharia assessment workflow, automated annual P/E peer model, recorded FCFF scenarios, and a ranked opportunity dashboard. Actual API imports and qualification remain pending on the home Mac. The full TTM, independently verified activity classification, historical point-in-time data, automated FCFF forecasts and normalized ranking score remain open.

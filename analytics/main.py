@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict
 
-from engine import dcf, evaluate_sharia
+from engine import dcf, evaluate_sharia, relative_pe, score_components
 
 app = FastAPI(title="Investment Intelligence Analytics", version="1", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -57,5 +57,36 @@ def sharia_calculation(inputs: ShariaInput) -> dict:
 def dcf_calculation(inputs: DcfInput) -> dict:
     try:
         return jsonable_encoder({"method": "fcff-v1", **dcf(**inputs.model_dump())}, custom_encoder={Decimal: str})
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+class ScoreInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    components: dict[str, Decimal | None]
+
+
+@app.post("/v1/score", dependencies=[Depends(authorize)])
+def score_calculation(inputs: ScoreInput) -> dict:
+    try:
+        return jsonable_encoder(score_components(inputs.components), custom_encoder={Decimal: str})
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+class PeerInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    price: Decimal
+    eps: Decimal
+
+
+class RelativePeInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_eps: Decimal
+    peers: list[PeerInput]
+
+
+@app.post("/v1/relative-pe", dependencies=[Depends(authorize)])
+def relative_pe_calculation(inputs: RelativePeInput) -> dict:
+    try:
+        return jsonable_encoder({"method": "relative-pe-annual-v1", **relative_pe(inputs.target_eps, [peer.model_dump() for peer in inputs.peers])}, custom_encoder={Decimal: str})
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error

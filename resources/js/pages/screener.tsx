@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { screener } from '@/routes';
+import { screener, stock as stockRoute } from '@/routes';
 
 type Stock = {
     id: number;
@@ -116,7 +116,14 @@ export default function Screener({
                                                 className="border-b last:border-0"
                                             >
                                                 <td className="px-5 py-4 font-semibold">
-                                                    {stock.ticker}
+                                                    <Link
+                                                        className="hover:underline"
+                                                        href={stockRoute({
+                                                            security: stock.id,
+                                                        })}
+                                                    >
+                                                        {stock.ticker}
+                                                    </Link>
                                                 </td>
                                                 <td className="px-5 py-4">
                                                     {stock.name}

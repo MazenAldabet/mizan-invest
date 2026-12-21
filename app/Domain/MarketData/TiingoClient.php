@@ -2,12 +2,13 @@
 
 namespace App\Domain\MarketData;
 
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class TiingoClient
 {
+    public function __construct(private TiingoRequestBudget $budget) {}
+
     /** @return list<mixed> */
     public function dailyPrices(string $ticker, string $start, string $end): array
     {
@@ -16,7 +17,8 @@ class TiingoClient
             throw new RuntimeException('Set TIINGO_API_TOKEN before requesting data.');
         }
 
-        $this->reserveRequest();
+        $ticker = strtoupper($ticker);
+        $requestId = $this->budget->reserve($ticker);
 
         $response = Http::acceptJson()
             ->withToken($token, 'Token')
@@ -28,6 +30,10 @@ class TiingoClient
                 'resampleFreq' => 'daily',
             ]);
 
+        $this->budget->finish($requestId, strlen($response->body()));
+        if ($response->status() === 429) {
+            throw new ProviderQuotaExceeded('Tiingo returned a rate-limit response.', 3600);
+        }
         if (! $response->successful()) {
             throw new RuntimeException('Tiingo returned HTTP '.$response->status().'.');
         }
@@ -43,24 +49,5 @@ class TiingoClient
     public function sourceUrl(string $ticker): string
     {
         return 'https://api.tiingo.com/tiingo/daily/'.rawurlencode($ticker).'/prices';
-    }
-
-    private function reserveRequest(): void
-    {
-        Cache::lock('tiingo:request-budget-lock', 10)->block(5, function (): void {
-            $now = now()->getTimestamp();
-            $requests = array_values(array_filter(
-                Cache::get('tiingo:requests', []),
-                fn (int $time): bool => $time > $now - 86400,
-            ));
-            $hourly = count(array_filter($requests, fn (int $time): bool => $time > $now - 3600));
-
-            if ($hourly >= config('research.tiingo.hourly_limit') || count($requests) >= config('research.tiingo.daily_limit')) {
-                throw new RuntimeException('Tiingo request budget exhausted. Try again later.');
-            }
-
-            $requests[] = $now;
-            Cache::put('tiingo:requests', $requests, now()->addDay());
-        });
     }
 }

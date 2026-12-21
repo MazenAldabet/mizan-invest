@@ -8,20 +8,54 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { dashboard, screener } from '@/routes';
+import { dashboard, screener, stock } from '@/routes';
 
 type Summary = {
     candidates: number;
     eligible: number;
     priceObservations: number;
+    financialObservations: number;
+    sourcedCandidates: number;
+    snapshot: {
+        source: string;
+        asOf: string;
+        sourceRows: number;
+        excludedRows: number;
+    } | null;
+    sync: { dataset: string; status: string; total: number | string }[];
     policy: string | null;
 };
 
-export default function Dashboard({ summary }: { summary: Summary }) {
+type Opportunity = {
+    id: number;
+    ticker: string;
+    name: string;
+    price: string;
+    priceDate: string;
+    fairValue: string;
+    asOf: string;
+    margin: string;
+    method: string;
+    peerCount: number | null;
+};
+
+const currency = (value: string) =>
+    Number(value).toLocaleString('en-US', {
+        style: 'currency',
+        currency: 'USD',
+    });
+
+export default function Dashboard({
+    summary,
+    opportunities,
+}: {
+    summary: Summary;
+    opportunities: Opportunity[];
+}) {
     const metrics = [
         {
-            label: 'Referenced candidates',
-            value: summary.candidates,
+            label: 'Sourced Halal candidates',
+            value: summary.sourcedCandidates,
             icon: Database,
         },
         {
@@ -33,6 +67,11 @@ export default function Dashboard({ summary }: { summary: Summary }) {
             label: 'Price observations',
             value: summary.priceObservations,
             icon: ChartNoAxesCombined,
+        },
+        {
+            label: 'Reported financial facts',
+            value: summary.financialObservations,
+            icon: Database,
         },
     ];
 
@@ -55,7 +94,99 @@ export default function Dashboard({ summary }: { summary: Summary }) {
                         </Link>
                     </Button>
                 </div>
-                <div className="grid gap-4 md:grid-cols-3">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>
+                            Potentially undervalued Halal stocks
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                            Reviewed Sharia-eligible securities with current
+                            prices and estimates showing at least a 15% margin
+                            of safety.
+                        </p>
+                    </CardHeader>
+                    <CardContent>
+                        {opportunities.length === 0 ? (
+                            <div className="rounded-lg border border-dashed p-8 text-center">
+                                <p className="font-medium">
+                                    No qualified opportunities available yet
+                                </p>
+                                <p className="mt-2 text-sm text-muted-foreground">
+                                    Results appear after the eligibility review
+                                    and a supported valuation calculation
+                                    complete.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="border-b text-muted-foreground">
+                                        <tr>
+                                            {[
+                                                'Stock',
+                                                'Current price',
+                                                'Estimated fair value',
+                                                'Margin of safety',
+                                                'Valuation basis',
+                                            ].map((label) => (
+                                                <th
+                                                    key={label}
+                                                    className="p-3 font-medium"
+                                                >
+                                                    {label}
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {opportunities.map((item) => (
+                                            <tr
+                                                key={item.id}
+                                                className="border-b last:border-0"
+                                            >
+                                                <td className="p-3">
+                                                    <Link
+                                                        className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                                                        href={stock({
+                                                            security: item.id,
+                                                        })}
+                                                    >
+                                                        {item.ticker}
+                                                    </Link>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {item.name}
+                                                    </p>
+                                                </td>
+                                                <td className="p-3 tabular-nums">
+                                                    {currency(item.price)}
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {item.priceDate}
+                                                    </p>
+                                                </td>
+                                                <td className="p-3 font-medium tabular-nums">
+                                                    {currency(item.fairValue)}
+                                                </td>
+                                                <td className="p-3 font-semibold text-emerald-700 dark:text-emerald-400">
+                                                    {(
+                                                        Number(item.margin) *
+                                                        100
+                                                    ).toFixed(1)}
+                                                    %
+                                                </td>
+                                                <td className="p-3 text-muted-foreground">
+                                                    {item.method === 'fcff-v1'
+                                                        ? 'FCFF scenario'
+                                                        : `Annual P/E · ${item.peerCount} peers`}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {metrics.map(({ label, value, icon: Icon }) => (
                         <Card key={label}>
                             <CardHeader>
@@ -70,6 +201,44 @@ export default function Dashboard({ summary }: { summary: Summary }) {
                         </Card>
                     ))}
                 </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Data pipeline</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-sm text-muted-foreground">
+                        {summary.snapshot ? (
+                            <p>
+                                {summary.snapshot.source} holding snapshot dated{' '}
+                                {summary.snapshot.asOf} ·{' '}
+                                {summary.snapshot.sourceRows} disclosed rows ·{' '}
+                                {summary.snapshot.excludedRows} excluded.
+                            </p>
+                        ) : (
+                            <p>Awaiting a sourced holdings snapshot.</p>
+                        )}
+                        {summary.sync.length > 0 ? (
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                {summary.sync.map((item) => (
+                                    <div
+                                        key={item.dataset + item.status}
+                                        className="rounded-lg border p-3"
+                                    >
+                                        <p className="capitalize">
+                                            {item.dataset} · {item.status}
+                                        </p>
+                                        <p className="mt-1 text-xl font-semibold text-foreground">
+                                            {Number(
+                                                item.total,
+                                            ).toLocaleString()}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p>No refresh jobs have reported results.</p>
+                        )}
+                    </CardContent>
+                </Card>
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">

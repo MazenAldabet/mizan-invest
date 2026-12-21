@@ -83,3 +83,7 @@ Owner decision: start with Tiingo Free. Account registration: [Tiingo](https://w
 - Keep SEC EDGAR as primary financial statement evidence. Treat Tiingo as a market data adapter so future provider changes do not alter the deterministic calculation contract.
 - Acceptance: fetch a permitted sample, validate against declared schemas, demonstrate quota-aware replay without duplicate observations, and document coverage/rights before expansion. Use synthetic fixtures for architecture development and tests.
 - Escalate to an appropriately licensed commercial tier when usage or intended distribution requires it. No subscription purchase has been made.
+
+### Free-tier market-wide scope clarification
+
+Tiingo's [published API pricing](https://www.tiingo.com/about/pricing) additionally limits its individual free tier to **500 distinct symbols per month**, besides 50 requests/hour, 1,000/day and 1 GB/month. An all-US candidate security catalog can be populated independently from SEC exchange/ticker reference data and permitted Tiingo reference metadata; ongoing price coverage for all securities requires an appropriately licensed higher-capacity plan. The next data milestone adds a durable unique-symbol and bandwidth quota, not just the existing hourly/daily request budget. Tiingo's supported ticker directory includes reserved symbols; verify actual EOD coverage before publishing analysis. [Tiingo EOD API documentation](https://www.tiingo.com/documentation/end-of-day).

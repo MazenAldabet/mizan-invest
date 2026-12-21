@@ -39,6 +39,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'canRegister' => (bool) config('security.allow_registration'),
+            'canOperate' => $request->user()?->can('manage-market-data') ?? false,
             'auth' => [
                 'user' => $request->user(),
             ],
