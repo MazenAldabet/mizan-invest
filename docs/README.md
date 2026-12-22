@@ -31,3 +31,7 @@ The project owner authorized development. See the [local deployment guide](08-lo
 [Next development session checklist](12-next-development-checklist.md) prioritizes a sourced Halal US candidate universe and quota-aware market data.
 
 [Halal data operations and opportunity dashboard](13-data-operations.md) describes the current web workflow, deployment, reviewed eligibility and valuation basis.
+
+[Minimum AWS EC2 deployment plan](14-minimum-ec2-deployment.md) documents a private single-instance deployment, monthly budget, setup, migration and operational checks.
+
+[AI-assisted recommendation engine](15-recommendation-engine.md) documents short- and long-horizon scoring, risk controls, performance tracking, archived-signal backtests, AI interpretation and deployment.

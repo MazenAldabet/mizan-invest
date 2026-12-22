@@ -14,4 +14,5 @@ if (config('research.auto_refresh')) {
     Schedule::command('market:queue-candidates')
         ->weekdays()->dailyAt('22:00')->timezone('America/New_York')->withoutOverlapping();
     Schedule::command('valuation:refresh-relative')->hourly()->withoutOverlapping();
+    Schedule::command('recommendations:refresh')->hourlyAt(15)->withoutOverlapping(60);
 }

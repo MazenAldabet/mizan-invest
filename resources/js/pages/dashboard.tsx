@@ -86,6 +86,21 @@ export default function Dashboard({
         <>
             <Head title="Overview" />
             <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-8">
+                <Card className="border-emerald-600/30">
+                    <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
+                        <div>
+                            <p className="font-semibold">Stock recommendations</p>
+                            <p className="text-sm text-muted-foreground">
+                                Short-term signals, long-term investment scores and tracked performance.
+                            </p>
+                        </div>
+                        <Button asChild>
+                            <Link href="/recommendations">
+                                View recommendations <ArrowRight />
+                            </Link>
+                        </Button>
+                    </CardContent>
+                </Card>
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">

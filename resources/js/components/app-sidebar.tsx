@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Database, LayoutGrid, ShieldCheck } from 'lucide-react';
+import { ChartNoAxesCombined, Database, LayoutGrid, ShieldCheck } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -22,6 +22,7 @@ const mainNavItems: NavItem[] = [
         href: dashboard(),
         icon: LayoutGrid,
     },
+    { title: 'Recommendations', href: '/recommendations', icon: ChartNoAxesCombined },
     { title: 'Halal screener', href: screener(), icon: ShieldCheck },
 ];
 

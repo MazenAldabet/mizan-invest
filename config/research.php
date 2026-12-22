@@ -19,4 +19,6 @@ return [
     'refresh_cohort_limit' => (int) env('MARKET_REFRESH_COHORT_LIMIT', 10),
     'analytics_url' => env('ANALYTICS_URL', 'http://analytics:8001'),
     'analytics_token' => env('ANALYTICS_TOKEN'),
+    'openai_key' => env('OPENAI_API_KEY'),
+    'openai_model' => env('OPENAI_RECOMMENDATION_MODEL'),
 ];

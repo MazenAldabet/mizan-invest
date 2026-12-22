@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\MarketDataController;
+use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ResearchController;
 use Illuminate\Support\Facades\Route;
 
@@ -8,6 +9,11 @@ Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [ResearchController::class, 'dashboard'])->name('dashboard');
+    Route::get('recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
+    Route::middleware(['can:manage-market-data', 'throttle:6,1'])->group(function () {
+        Route::post('recommendations/{recommendation}/explain', [RecommendationController::class, 'explain'])->whereNumber('recommendation')->name('recommendations.explain');
+        Route::post('recommendations/backtest', [RecommendationController::class, 'backtest'])->name('recommendations.backtest');
+    });
     Route::get('screener', [ResearchController::class, 'screener'])->name('screener');
     Route::get('stocks/{security}', [ResearchController::class, 'stock'])->whereNumber('security')->name('stock');
 

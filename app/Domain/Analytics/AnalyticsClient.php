@@ -74,6 +74,43 @@ class AnalyticsClient
         return $result;
     }
 
+    /** @param array<string, mixed> $inputs
+     * @return array<string, mixed>
+     */
+    public function recommendations(array $inputs): array
+    {
+        $result = $this->request('/v1/recommendations', $inputs);
+        if (($result['method'] ?? null) !== 'recommendation-v1' || ! is_array($result['signals'] ?? null)) {
+            throw new RuntimeException('Invalid recommendation calculation.');
+        }
+        foreach ($result['signals'] as $signal) {
+            if (! in_array($signal['strategy'] ?? null, ['short', 'long'], true)
+                || ! is_bool($signal['qualifies'] ?? null)
+                || ! is_numeric($signal['score'] ?? null) || $signal['score'] < 0 || $signal['score'] > 100
+                || ! is_numeric($signal['stop_distance'] ?? null) || $signal['stop_distance'] <= 0 || $signal['stop_distance'] >= 1
+                || ! is_array($signal['metrics'] ?? null) || ! is_array($signal['components'] ?? null)) {
+                throw new RuntimeException('Invalid recommendation signal.');
+            }
+        }
+
+        return $result;
+    }
+
+    /** @param array<string, mixed> $inputs
+     * @return array<string, mixed>
+     */
+    public function simulateRecommendation(array $inputs): array
+    {
+        $result = $this->request('/v1/recommendations/simulate', $inputs);
+        if (($result['method'] ?? null) !== 'recommendation-v1'
+            || ! in_array($result['status'] ?? null, ['pending', 'open', 'completed'], true)
+            || ($result['status'] !== 'pending' && ! is_numeric($result['net_return'] ?? null))) {
+            throw new RuntimeException('Invalid recommendation simulation.');
+        }
+
+        return $result;
+    }
+
     /**
      * @param  array<string, mixed>  $inputs
      * @return array<string, mixed>

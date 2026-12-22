@@ -14,11 +14,12 @@ class FinancialStatementReader
      *
      * @return array<string, mixed>|null
      */
-    public function latest(int $issuerId, bool $quarterly = false): ?array
+    public function latest(int $issuerId, bool $quarterly = false, ?CarbonImmutable $cutoff = null): ?array
     {
         $filing = DB::table('filings')->where('issuer_id', $issuerId)
             ->whereIn('form_type', $quarterly ? ['10-Q', '10-Q/A'] : ['10-K', '10-K/A'])
             ->whereNotNull('report_date')
+            ->when($cutoff, fn ($query) => $query->where('filed_date', '<=', $cutoff->toDateString())->where(fn ($query) => $query->whereNull('accepted_at')->orWhere('accepted_at', '<=', $cutoff)))
             ->orderByDesc('report_date')->orderByDesc('filed_date')->orderByDesc('id')
             ->first();
 
@@ -27,7 +28,7 @@ class FinancialStatementReader
         }
 
         $facts = DB::table('financial_facts')->where('filing_id', $filing->id)
-            ->where('period_end', $filing->report_date)->orderByDesc('id')->get()->groupBy('metric_code');
+            ->where('period_end', $filing->report_date)->when($cutoff, fn ($query) => $query->where('recorded_at', '<=', $cutoff))->orderByDesc('id')->get()->groupBy('metric_code');
 
         $lines = [];
         foreach (FinancialConcepts::definitions() as $code => $definition) {
@@ -61,6 +62,7 @@ class FinancialStatementReader
                 'unit' => $definition['unit'],
                 'value' => $chosen !== null ? (string) $chosen->value : null,
                 'source_tag' => $chosen->source_tag ?? null,
+                'fact_id' => $chosen->id ?? null,
                 'period_start' => $chosen->period_start ?? null,
                 'period_end' => $chosen->period_end ?? null,
             ];

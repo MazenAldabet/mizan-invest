@@ -5,9 +5,10 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from engine import dcf, evaluate_sharia, relative_pe, score_components
+from recommendations import calculate, simulate
 
 app = FastAPI(title="Investment Intelligence Analytics", version="1", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -89,4 +90,43 @@ def relative_pe_calculation(inputs: RelativePeInput) -> dict:
     try:
         return jsonable_encoder({"method": "relative-pe-annual-v1", **relative_pe(inputs.target_eps, [peer.model_dump() for peer in inputs.peers])}, custom_encoder={Decimal: str})
     except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+class RecommendationBar(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    date: str
+    close: Decimal
+    split: Decimal
+    dividend: Decimal
+    volume: int
+
+
+class RecommendationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    bars: list[RecommendationBar] = Field(max_length=253)
+    fair_value: Decimal | None = None
+    fundamentals: dict[str, Decimal] | None = None
+
+
+class SimulationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    bars: list[RecommendationBar] = Field(max_length=253)
+    strategy: Literal["short", "long"]
+    stop_distance: Decimal
+
+
+@app.post("/v1/recommendations", dependencies=[Depends(authorize)])
+def recommendation_calculation(inputs: RecommendationInput) -> dict:
+    try:
+        return jsonable_encoder(calculate(**inputs.model_dump()), custom_encoder={Decimal: lambda value: format(value, "f")})
+    except (ValueError, ArithmeticError, KeyError) as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post("/v1/recommendations/simulate", dependencies=[Depends(authorize)])
+def recommendation_simulation(inputs: SimulationInput) -> dict:
+    try:
+        return jsonable_encoder(simulate(**inputs.model_dump()), custom_encoder={Decimal: lambda value: format(value, "f")})
+    except (ValueError, ArithmeticError, KeyError) as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
