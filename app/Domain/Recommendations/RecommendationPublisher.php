@@ -32,7 +32,7 @@ class RecommendationPublisher
             return 0;
         }
         $eligibleQuery = $this->eligibility->query()->where('security.reference_known_at', '<=', $now);
-        $columns = ['security.id', 'security.issuer_id', 'assessment.evaluated_at', 'assessment.expires_at'];
+        $columns = ['security.id', 'security.issuer_id', 'security.currency', 'assessment.evaluated_at', 'assessment.expires_at'];
         if ($policy !== SpusExternalEligibility::VERSION) {
             $columns[] = 'assessment.id as assessment_id';
         }
@@ -46,7 +46,8 @@ class RecommendationPublisher
                 continue;
             }
             $last = $history['bars'][array_key_last($history['bars'])];
-            if ($last['date'] < $now->subDays(7)->toDateString()) {
+            if ($last['date'] < $now->subDays(7)->toDateString()
+                || $security->currency !== 'USD' || ! SharePriceLimit::allows((string) $last['close'])) {
                 continue;
             }
             $existing = DB::table('stock_recommendations')->where('security_id', $security->id)->where('method', self::VERSION)
@@ -84,7 +85,7 @@ class RecommendationPublisher
                     || ($signal['strategy'] === 'long' && ($fairValue === null || $fundamentals === null || count($history['bars']) < 253))) {
                     continue;
                 }
-                $evidence = ['price_ids' => $history['ids'], 'observation_cutoff' => $now->toIso8601String(), 'policy' => $policy, 'eligibility_date' => $security->evaluated_at,
+                $evidence = ['price_ids' => $history['ids'], 'max_share_price_usd' => SharePriceLimit::configured(), 'observation_cutoff' => $now->toIso8601String(), 'policy' => $policy, 'eligibility_date' => $security->evaluated_at,
                     'eligibility_expires' => $security->expires_at, 'assessment_id' => $security->assessment_id ?? null, 'source_snapshot_id' => $snapshot?->id,
                     'valuation_id' => $valuation?->id, 'filing' => $statement['accession'] ?? null, 'filing_url' => $statement['source_url'] ?? null,
                     'fundamentals' => $fundamentals, 'financial_fact_ids' => $fundamentals !== null ? array_intersect_key(array_column($statement['lines'], 'fact_id', 'code'), $fundamentals) : [], 'price_source' => 'Tiingo'];

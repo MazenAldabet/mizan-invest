@@ -65,6 +65,11 @@ class RelativeValuationTest extends TestCase
         Http::assertSentCount(6);
         $this->assertDatabaseCount('valuation_runs', 6);
         $this->assertCount(6, app(OpportunityRanker::class)->top());
+        config(['research.max_share_price_usd' => '10']);
+        $this->assertSame([], app(OpportunityRanker::class)->top());
+        config(['research.max_share_price_usd' => '10.01']);
+        $this->assertCount(6, app(OpportunityRanker::class)->top());
+        config(['research.max_share_price_usd' => '50']);
         DB::table('securities')->where('ticker', 'TEST6')->update(['active' => false]);
         $this->assertSame([], app(OpportunityRanker::class)->top());
     }

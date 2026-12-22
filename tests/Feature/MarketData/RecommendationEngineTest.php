@@ -6,6 +6,7 @@ use App\Domain\Compliance\SpusExternalEligibility;
 use App\Domain\Recommendations\RecommendationBacktest;
 use App\Domain\Recommendations\RecommendationPerformance;
 use App\Domain\Recommendations\RecommendationPublisher;
+use App\Domain\Recommendations\SharePriceLimit;
 use App\Jobs\RunRecommendationBacktest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,6 +19,14 @@ use Tests\TestCase;
 class RecommendationEngineTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_default_price_limit_is_exclusive(): void
+    {
+        config(['research.max_share_price_usd' => '50']);
+        $this->assertTrue(SharePriceLimit::allows('49.99'));
+        $this->assertFalse(SharePriceLimit::allows('50.00'));
+        $this->assertFalse(SharePriceLimit::allows('50.01'));
+    }
 
     public function test_publication_is_idempotent_sharia_gated_and_performance_uses_future_sessions(): void
     {
@@ -42,10 +51,16 @@ class RecommendationEngineTest extends TestCase
             '*/v1/recommendations/simulate' => Http::response(['method' => 'recommendation-v1', 'status' => 'open', 'net_return' => '-.003', 'sessions' => 0]),
         ]);
         $publisher = app(RecommendationPublisher::class);
+        config(['research.max_share_price_usd' => '10']);
+        $this->assertSame(0, $publisher->publish());
+        config(['research.max_share_price_usd' => '50']);
         $this->assertSame(1, $publisher->publish());
         $this->assertSame(0, $publisher->publish());
         $this->assertDatabaseCount('stock_recommendations', 1);
         $this->get(route('recommendations.index', ['strategy' => 'short']))->assertInertia(fn (Assert $page) => $page->has('signals', 1)->where('signals.0.ticker', 'TEST'));
+        config(['research.max_share_price_usd' => '10']);
+        $this->get(route('recommendations.index', ['strategy' => 'short']))->assertInertia(fn (Assert $page) => $page->has('signals', 0)->has('history', 0));
+        config(['research.max_share_price_usd' => '50']);
         config(['research.openai_key' => 'test-api-key', 'research.openai_model' => 'test-model']);
         Http::fake(['https://api.openai.com/v1/responses' => Http::response(['status' => 'completed', 'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => json_encode(['primary_factor' => 'momentum20', 'secondary_factor' => 'stability', 'primary_risk' => 'volatility'])]]]]])]);
         $id = DB::table('stock_recommendations')->value('id');
@@ -57,8 +72,16 @@ class RecommendationEngineTest extends TestCase
         $this->travel(1)->days();
         $this->assertSame(1, app(RecommendationPerformance::class)->refresh());
         $this->assertDatabaseHas('recommendation_outcomes', ['status' => 'open']);
+        $stored = DB::table('stock_recommendations')->first();
+        $skip = app(RecommendationPerformance::class)->replay($stored, now()->toImmutable(), '10');
+        $this->assertSame('skipped', $skip['result']['status']);
+        $this->assertSame('10', $skip['result']['max_share_price_usd']);
         $result = app(RecommendationBacktest::class)->run('2026-12-22', '2026-12-22', 'short', SpusExternalEligibility::VERSION, '2026-12-23');
         $this->assertSame(1, $result['signals']);
+        config(['research.max_share_price_usd' => '10']);
+        $excluded = app(RecommendationBacktest::class)->run('2026-12-22', '2026-12-22', 'short', SpusExternalEligibility::VERSION, '2026-12-23');
+        $this->assertSame(0, $excluded['signals']);
+        config(['research.max_share_price_usd' => '50']);
         $early = app(RecommendationBacktest::class)->run('2026-12-22', '2026-12-22', 'short', SpusExternalEligibility::VERSION);
         $this->assertSame('pending', $early['trades'][0]['result']['status']);
         $this->assertSame(0, $result['completed']);

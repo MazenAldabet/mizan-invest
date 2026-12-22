@@ -3,6 +3,7 @@
 namespace App\Domain\Analytics;
 
 use App\Domain\Compliance\EligibleSecurities;
+use App\Domain\Recommendations\SharePriceLimit;
 use Illuminate\Support\Facades\DB;
 
 class OpportunityRanker
@@ -27,6 +28,8 @@ class OpportunityRanker
 
         $rows = $this->eligibility->query()
             ->joinSub($prices, 'current_price', fn ($join) => $join->on('current_price.security_id', '=', 'security.id')->where('current_price.row_rank', 1))
+            ->where('security.currency', 'USD')
+            ->where('current_price.close', '<', SharePriceLimit::configured())
             ->joinSub($valuations, 'estimate', fn ($join) => $join->on('estimate.security_id', '=', 'security.id')->where('estimate.row_rank', 1))
             ->where(function ($query) {
                 $query->where('estimate.method', 'fcff-v1')

@@ -7,6 +7,7 @@ use App\Domain\Compliance\EligibleSecurities;
 use App\Domain\Compliance\SpusExternalEligibility;
 use App\Domain\MarketData\CurrentCandidateUniverse;
 use App\Domain\MarketData\FinancialStatementReader;
+use App\Domain\Recommendations\SharePriceLimit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -22,6 +23,7 @@ class ResearchController extends Controller
 
         return Inertia::render('dashboard', [
             'opportunities' => $ranker->top(),
+            'maxSharePrice' => SharePriceLimit::configured(),
             'message' => session('status'),
             'summary' => [
                 'candidates' => DB::table('securities')->where('active', true)->count(),

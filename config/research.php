@@ -3,6 +3,7 @@
 return [
     // Empty until a qualified reviewer approves an explicit policy version.
     'sharia_policy' => env('SHARIA_POLICY_VERSION'),
+    'max_share_price_usd' => env('RESEARCH_MAX_SHARE_PRICE_USD', '50'),
 
     'tiingo' => [
         'token' => env('TIINGO_API_TOKEN'),

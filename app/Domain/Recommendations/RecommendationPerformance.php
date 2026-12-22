@@ -11,7 +11,7 @@ class RecommendationPerformance
     public function __construct(private PriceHistory $history, private AnalyticsClient $analytics) {}
 
     /** @return array{result: array<string, mixed>, price_ids: list<int>} */
-    public function replay(\stdClass $signal, CarbonImmutable $cutoff): array
+    public function replay(\stdClass $signal, CarbonImmutable $cutoff, ?string $maxPrice = null): array
     {
         $start = CarbonImmutable::parse($signal->signal_date)->addDay();
         $limit = $signal->strategy === 'short' ? 21 : 253;
@@ -23,6 +23,13 @@ class RecommendationPerformance
             $status = $cutoff->greaterThan($start->addDays(7)) ? 'unavailable' : 'pending';
 
             return ['result' => ['status' => $status], 'price_ids' => []];
+        }
+        $evidence = json_decode($signal->evidence, true);
+        $maxPrice ??= $evidence['max_share_price_usd'] ?? SharePriceLimit::configured();
+        $first = $history['bars'][0];
+        if (! SharePriceLimit::allows((string) $first['close'], $maxPrice)) {
+            return ['result' => ['status' => 'skipped', 'reason' => 'next-session close exceeds the exclusive share-price limit',
+                'observed_close' => $first['close'], 'observed_date' => $first['date'], 'max_share_price_usd' => $maxPrice], 'price_ids' => [$history['ids'][0]]];
         }
         $inputs = json_decode($signal->result, true);
         $result = $this->analytics->simulateRecommendation(['bars' => $history['bars'], 'strategy' => $signal->strategy, 'stop_distance' => $inputs['stop_distance']]);
@@ -61,7 +68,7 @@ class RecommendationPerformance
         $now = now()->toImmutable();
         $count = 0;
         DB::table('stock_recommendations as r')->leftJoin('recommendation_outcomes as o', 'o.stock_recommendation_id', '=', 'r.id')
-            ->where('r.qualifies', true)->where(fn ($q) => $q->whereNull('o.status')->orWhere('o.status', '!=', 'completed'))
+            ->where('r.qualifies', true)->where(fn ($q) => $q->whereNull('o.status')->orWhereNotIn('o.status', ['completed', 'skipped']))
             ->where('r.signal_date', '<', $now->setTimezone('America/New_York')->toDateString())
             ->where(fn ($q) => $q->whereNull('o.evaluated_at')->orWhere(fn ($q) => $q->whereIn('o.status', ['pending', 'open'])->where('o.evaluated_at', '<=', $now->subDay()))->orWhereExists(fn ($bars) => $bars->selectRaw('1')->from('price_bars as newer_price')->whereColumn('newer_price.security_id', 'r.security_id')->where('newer_price.provider', 'tiingo')->whereColumn('newer_price.session_date', '>', 'r.signal_date')->whereColumn('newer_price.known_at', '>', 'o.evaluated_at')->where('newer_price.known_at', '<=', $now)))
             ->select('r.*')->orderBy('r.id')->chunkById(100, function ($rows) use ($now, &$count): void {

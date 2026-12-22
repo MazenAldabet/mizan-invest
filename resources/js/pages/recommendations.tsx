@@ -53,6 +53,7 @@ type Backtest = {
         win_rate: string | null;
         mean_net_return: string | null;
         through: string;
+        max_share_price_usd?: string;
         trades: {
             id: number;
             ticker: string;
@@ -223,6 +224,7 @@ function SignalCard({ signal, canExplain }: { signal: Signal; canExplain: boolea
 export default function Recommendations({
     strategy,
     policy,
+    maxSharePrice,
     signals,
     history,
     performance,
@@ -232,6 +234,7 @@ export default function Recommendations({
 }: {
     strategy: "short" | "long";
     policy: string | null;
+    maxSharePrice: string;
     signals: Signal[];
     history: HistoryItem[];
     performance: {
@@ -254,7 +257,7 @@ export default function Recommendations({
                     <h1 className="text-3xl font-semibold tracking-tight">Stock recommendations</h1>
                     <p className="mt-2 text-sm text-muted-foreground">
                         Long-only research using verified daily market data and your selected Sharia
-                        policy.
+                        policy. Closing share price below {money(maxSharePrice)}.
                     </p>
                 </header>
                 {message && (
@@ -442,7 +445,7 @@ export default function Recommendations({
                         {backtest && (
                             <div className="rounded-lg border p-3 text-sm space-y-2">
                                 <p className="capitalize font-medium">
-                                    Latest replay: {backtest.status}
+                                    Latest replay: {backtest.status}{backtest.result?.max_share_price_usd ? ` · Shares below ${money(backtest.result.max_share_price_usd)}` : ""}
                                 </p>
                                 {backtest.result && (
                                     <>

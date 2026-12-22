@@ -50,10 +50,12 @@ const currency = (value: string) =>
 export default function Dashboard({
     summary,
     opportunities,
+    maxSharePrice,
     message,
 }: {
     summary: Summary;
     opportunities: Opportunity[];
+    maxSharePrice: string;
     message: string | null;
 }) {
     const { canOperate } = usePage().props;
@@ -143,8 +145,8 @@ export default function Dashboard({
                             {summary.externalPolicy
                                 ? 'Current SPUS-screened stocks'
                                 : 'Reviewed Sharia-eligible stocks'}{' '}
-                            with current prices and estimates showing at least a
-                            15% margin of safety.
+                            with a closing share price below {currency(maxSharePrice)}
+                            and at least a 15% margin of safety.
                         </p>
                     </CardHeader>
                     <CardContent>
