@@ -58,6 +58,10 @@ class RecommendationEngineTest extends TestCase
         $this->assertSame(0, $publisher->publish());
         $this->assertDatabaseCount('stock_recommendations', 1);
         $this->get(route('recommendations.index', ['strategy' => 'short']))->assertInertia(fn (Assert $page) => $page->has('signals', 1)->where('signals.0.ticker', 'TEST'));
+        $this->get(route('recommendations.index', ['strategy' => 'long']))->assertInertia(fn (Assert $page) => $page->has('signals', 0)->has('watch', 1)->where('watch.0.ticker', 'TEST')->where('watch.0.score', null)->where('coverage.affordable', 1));
+        DB::table('stock_recommendations')->update(['qualifies' => false]);
+        $this->get(route('recommendations.index', ['strategy' => 'short']))->assertInertia(fn (Assert $page) => $page->has('signals', 0)->has('watch', 1)->where('watch.0.score', fn ($score) => (float) $score === 79.5)->where('coverage.evaluated', 1)->where('coverage.qualified', 0));
+        DB::table('stock_recommendations')->update(['qualifies' => true]);
         config(['research.max_share_price_usd' => '10']);
         $this->get(route('recommendations.index', ['strategy' => 'short']))->assertInertia(fn (Assert $page) => $page->has('signals', 0)->has('history', 0));
         config(['research.max_share_price_usd' => '50']);

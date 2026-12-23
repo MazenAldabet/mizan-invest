@@ -45,6 +45,23 @@ type HistoryItem = {
     status: string | null;
     result: Outcome | null;
 };
+type WatchCandidate = {
+    security_id: number;
+    ticker: string;
+    name: string;
+    price: string;
+    price_date: string;
+    score: string | null;
+    risk: string | null;
+    reasons: string[];
+};
+type Coverage = {
+    eligible: number;
+    freshPrices: number;
+    affordable: number;
+    evaluated: number;
+    qualified: number;
+};
 type Backtest = {
     status: string;
     result: {
@@ -226,6 +243,8 @@ export default function Recommendations({
     policy,
     maxSharePrice,
     signals,
+    watch,
+    coverage,
     history,
     performance,
     backtest,
@@ -236,6 +255,8 @@ export default function Recommendations({
     policy: string | null;
     maxSharePrice: string;
     signals: Signal[];
+    watch: WatchCandidate[];
+    coverage: Coverage;
     history: HistoryItem[];
     performance: {
         published: number;
@@ -304,9 +325,13 @@ export default function Recommendations({
                             <CardContent className="py-12 text-center">
                                 <p className="font-medium">No qualifying opportunities yet</p>
                                 <p className="mt-2 text-sm text-muted-foreground">
-                                    {policy
-                                        ? "The hourly recommendation refresh needs sufficient dated price, financial and eligibility evidence. A stock may also fail the strategy thresholds."
-                                        : "Select a Sharia screening policy to begin."}
+                                    {!policy
+                                        ? "Select a Sharia screening policy to begin."
+                                        : coverage.eligible === 0
+                                          ? "There are no current eligible stocks. Check the active policy and latest holdings disclosure."
+                                          : coverage.affordable === 0
+                                            ? `No eligible stock has a fresh closing price below ${money(maxSharePrice)}.`
+                                            : `${coverage.affordable} affordable stocks are available for review, but none has passed all the current strategy requirements.`}
                                 </p>
                                 <Button asChild variant="outline" className="mt-4">
                                     <Link href="/dashboard">View research status</Link>
@@ -314,6 +339,96 @@ export default function Recommendations({
                             </CardContent>
                         </Card>
                     )}
+                </section>
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">Research shortlist</h2>
+                    <p className="text-sm text-muted-foreground">
+                        Sharia-eligible stocks below {money(maxSharePrice)} with fresh closing
+                        prices. These candidates have not qualified for the selected strategy or are
+                        awaiting current evidence.
+                    </p>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        {[
+                            ["Eligible stocks", coverage.eligible],
+                            ["Fresh prices", coverage.freshPrices],
+                            ["Below price limit", coverage.affordable],
+                            ["Scored", coverage.evaluated],
+                        ].map(([label, value]) => (
+                            <Card key={label}>
+                                <CardContent className="pt-5">
+                                    <p className="text-sm text-muted-foreground">{label}</p>
+                                    <p className="mt-1 text-2xl font-semibold tabular-nums">
+                                        {value}
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                    <Card>
+                        <CardContent className="overflow-x-auto pt-4">
+                            <table className="w-full text-left text-sm">
+                                <thead className="border-b text-muted-foreground">
+                                    <tr>
+                                        {[
+                                            "Stock",
+                                            "Close / date",
+                                            "Score",
+                                            "Risk",
+                                            "Reason to wait",
+                                        ].map((header) => (
+                                            <th key={header} className="p-2 font-medium">
+                                                {header}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {watch.map((candidate) => (
+                                        <tr
+                                            key={candidate.security_id}
+                                            className="border-b last:border-0 align-top"
+                                        >
+                                            <td className="p-2">
+                                                <Link
+                                                    className="font-semibold hover:underline"
+                                                    href={`/stocks/${candidate.security_id}`}
+                                                >
+                                                    {candidate.ticker}
+                                                </Link>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {candidate.name}
+                                                </p>
+                                            </td>
+                                            <td className="p-2 whitespace-nowrap">
+                                                <span className="font-medium">
+                                                    {money(candidate.price)}
+                                                </span>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {candidate.price_date}
+                                                </p>
+                                            </td>
+                                            <td className="p-2 tabular-nums">
+                                                {candidate.score === null
+                                                    ? "Pending"
+                                                    : `${score(candidate.score)} / 100`}
+                                            </td>
+                                            <td className="p-2 capitalize">
+                                                {candidate.risk ?? "—"}
+                                            </td>
+                                            <td className="p-2 text-muted-foreground max-w-sm">
+                                                {candidate.reasons.join(" ")}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            {watch.length === 0 && (
+                                <p className="py-8 text-center text-sm text-muted-foreground">
+                                    No other affordable research candidates are available.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
                 </section>
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold flex gap-2 items-center">
@@ -445,7 +560,10 @@ export default function Recommendations({
                         {backtest && (
                             <div className="rounded-lg border p-3 text-sm space-y-2">
                                 <p className="capitalize font-medium">
-                                    Latest replay: {backtest.status}{backtest.result?.max_share_price_usd ? ` · Shares below ${money(backtest.result.max_share_price_usd)}` : ""}
+                                    Latest replay: {backtest.status}
+                                    {backtest.result?.max_share_price_usd
+                                        ? ` · Shares below ${money(backtest.result.max_share_price_usd)}`
+                                        : ""}
                                 </p>
                                 {backtest.result && (
                                     <>
