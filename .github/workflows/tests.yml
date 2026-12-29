@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     services:
       postgres:
@@ -73,7 +73,9 @@ jobs:
           DB_DATABASE: mizan_ci
           DB_USERNAME: mizan_ci
           DB_PASSWORD: ci-only-fixture
-        run: vendor/bin/phpunit --filter PaperTradingTest
+        run: |
+          php artisan tinker --execute='if (DB::connection()->getDriverName() !== "pgsql") { exit(1); }'
+          vendor/bin/phpunit --filter PaperTradingTest
 
       - name: Test the paper trading portal in Chromium
         env:

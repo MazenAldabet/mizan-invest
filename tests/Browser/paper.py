@@ -58,7 +58,7 @@ def run():
                 "Starting capital": 1000, "Cash buffer": 100, "Portfolio exposure": 700,
                 "Exposure per stock": 300, "Correlated exposure": 500, "Maximum positions": 3,
                 "Loss per trade": 25, "Daily loss": 30, "Weekly loss": 40, "Maximum drawdown": 50,
-                "Consecutive losses": 1, "Cooldown": 60, "Minimum reward": 1,
+                "Consecutive losses": 1, "Cooldown (minutes)": 60, "Minimum reward": 1,
                 "Maximum spread": 100, "Slippage": 0, "Fee per side": 10,
                 "Minimum liquidity": 1, "Maximum quote age": 60,
             }
