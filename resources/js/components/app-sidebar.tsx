@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChartNoAxesCombined, Database, LayoutGrid, ShieldCheck } from 'lucide-react';
+import { ChartNoAxesCombined, Database, LayoutGrid, ShieldCheck, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -31,6 +31,7 @@ export function AppSidebar() {
     const items = canOperate
         ? [
               ...mainNavItems,
+              { title: 'Paper trading', href: '/trading', icon: Wallet },
               { title: 'Data operations', href: dataIndex(), icon: Database },
           ]
         : mainNavItems;

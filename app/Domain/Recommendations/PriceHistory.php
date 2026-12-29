@@ -3,15 +3,31 @@
 namespace App\Domain\Recommendations;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 class PriceHistory
 {
+    /** Latest known EOD revision per security, before any price filter. */
+    public function latestQuotes(CarbonImmutable $cutoff): Builder
+    {
+        return DB::table('price_bars')->where('provider', 'tiingo')->where('known_at', '<=', $cutoff)
+            ->where('session_date', '<=', $this->lastSession($cutoff))
+            ->select('id', 'security_id', 'session_date', 'close')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY security_id ORDER BY session_date DESC, revision DESC, id DESC) as latest_rank');
+    }
+
+    private function lastSession(CarbonImmutable $cutoff): string
+    {
+        $market = $cutoff->setTimezone('America/New_York');
+
+        return ($market->hour < 16 ? $market->subDay() : $market)->toDateString();
+    }
+
     /** @return array{bars: list<array<string, mixed>>, ids: list<int>}|null */
     public function read(int $security, CarbonImmutable $cutoff, string $from, int $limit, bool $latest = true): ?array
     {
-        $marketTime = $cutoff->setTimezone('America/New_York');
-        $lastSession = $marketTime->hour < 16 ? $marketTime->subDay()->toDateString() : $marketTime->toDateString();
+        $lastSession = $this->lastSession($cutoff);
         $ranked = DB::table('price_bars')->where('security_id', $security)->where('provider', 'tiingo')
             ->where('known_at', '<=', $cutoff)->whereBetween('session_date', [$from, $lastSession])
             ->select('id', 'session_date', 'close', 'split_factor', 'dividend', 'volume')

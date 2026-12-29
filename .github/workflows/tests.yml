@@ -13,6 +13,21 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:18-bookworm
+        env:
+          POSTGRES_DB: mizan_ci
+          POSTGRES_USER: mizan_ci
+          POSTGRES_PASSWORD: ci-only-fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mizan_ci -d mizan_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,6 +38,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'
+          extensions: pdo_pgsql, bcmath
           tools: composer:v2
           coverage: none
 
@@ -45,3 +61,39 @@ jobs:
           php artisan test
       - name: Test financial engine
         run: cd analytics && python3 -m unittest discover -s tests
+      - name: Test read-only broker probe
+        run: python3 -B -m unittest discover -s broker/tests
+
+      - name: Verify paper trading on PostgreSQL 18
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: mizan_ci
+          DB_USERNAME: mizan_ci
+          DB_PASSWORD: ci-only-fixture
+        run: vendor/bin/phpunit --filter PaperTradingTest
+
+      - name: Test the paper trading portal in Chromium
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: mizan_ci
+          DB_USERNAME: mizan_ci
+          DB_PASSWORD: ci-only-fixture
+          APP_URL: http://127.0.0.1:8080
+          SESSION_DRIVER: file
+          CACHE_STORE: file
+          QUEUE_CONNECTION: sync
+          RESEARCH_OPERATOR_EMAIL: paper@example.test
+          SHARIA_POLICY_VERSION: spus-external-v1
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          source "$RUNNER_TEMP/browser/bin/activate"
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          php artisan migrate --force
+          python tests/Browser/paper.py

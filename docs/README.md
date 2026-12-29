@@ -35,3 +35,5 @@ The project owner authorized development. See the [local deployment guide](08-lo
 [Minimum AWS EC2 deployment plan](14-minimum-ec2-deployment.md) documents a private single-instance deployment, monthly budget, setup, migration and operational checks.
 
 [AI-assisted recommendation engine](15-recommendation-engine.md) documents short- and long-horizon scoring, risk controls, performance tracking, archived-signal backtests, AI interpretation and deployment.
+
+[Trading expansion — Phase 0 review](trading/PROGRESS.md) links the repository assessment, proposed architecture, risks, costs, roadmap and owner decisions. See the [Phase 1 simulator and read-only probe](trading/PHASE1.md) for the approved scope and verification status.

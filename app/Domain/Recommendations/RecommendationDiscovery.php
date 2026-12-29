@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class RecommendationDiscovery
 {
-    public function __construct(private EligibleSecurities $eligibility) {}
+    public function __construct(private EligibleSecurities $eligibility, private PriceHistory $history) {}
 
     /** @return array<string, mixed> */
     public function latest(string $strategy): array
@@ -20,11 +20,7 @@ class RecommendationDiscovery
             ->where('method', RecommendationPublisher::VERSION)->where('published_at', '<=', $now)
             ->where('price_date', '>=', $now->subDays(7)->toDateString())->select('stock_recommendations.*')
             ->selectRaw('ROW_NUMBER() OVER (PARTITION BY security_id ORDER BY price_date DESC, id DESC) as row_rank');
-        $marketTime = $now->setTimezone('America/New_York');
-        $lastSession = $marketTime->hour < 16 ? $marketTime->subDay()->toDateString() : $marketTime->toDateString();
-        $quotes = DB::table('price_bars')->where('provider', 'tiingo')->where('known_at', '<=', $now)->where('session_date', '<=', $lastSession)
-            ->select('id', 'security_id', 'session_date', 'close')
-            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY security_id ORDER BY session_date DESC, revision DESC, id DESC) as latest_rank');
+        $quotes = $this->history->latestQuotes($now->toImmutable());
         $rows = $this->eligibility->query()
             ->joinSub($quotes, 'quote', fn ($join) => $join->on('quote.security_id', '=', 'security.id')->where('quote.latest_rank', 1))
             ->leftJoinSub($current, 'r', fn ($join) => $join->on('r.security_id', '=', 'security.id')->on('r.price_date', '=', 'quote.session_date')->where('r.row_rank', 1))
